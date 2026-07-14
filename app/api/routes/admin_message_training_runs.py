@@ -1,0 +1,9 @@
+from fastapi import APIRouter
+
+from app.api.routes import admin_message_training_labeled_runs, admin_message_training_simulated_runs
+from app.api.routes.admin_message_training_labeled_runs import train_message_filter_from_labeled_messages
+from app.api.routes.admin_message_training_simulated_runs import train_message_filter_from_simulated_messages
+
+router = APIRouter()
+router.include_router(admin_message_training_labeled_runs.router)
+router.include_router(admin_message_training_simulated_runs.router)

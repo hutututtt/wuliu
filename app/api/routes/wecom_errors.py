@@ -1,0 +1,1 @@
+from app.services.wecom_errors import friendly_wecom_error

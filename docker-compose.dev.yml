@@ -1,0 +1,23 @@
+services:
+  api:
+    command: sh -c "python -m app.cli migrate-db && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+
+  worker:
+    volumes:
+      - .:/app
+
+  beat:
+    volumes:
+      - .:/app
+
+  mysql:
+    ports:
+      - "3306:3306"
+
+  redis:
+    ports:
+      - "6379:6379"

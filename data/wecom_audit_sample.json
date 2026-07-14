@@ -1,0 +1,19 @@
+{
+  "chatdata": [
+    {
+      "seq": 1,
+      "plain": {
+        "seq": 1,
+        "msgid": "audit-sample-1",
+        "action": "send",
+        "from": "wm_sample_customer",
+        "tolist": ["zhangsan"],
+        "roomid": "wr_sample_group",
+        "msgtype": "text",
+        "text": {
+          "content": "明天广州到上海，13米高栏，12吨"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+{
+  "project_name": "物流企微后台",
+  "scan_timestamp": "2026-07-01T18:51:18+08:00",
+  "scan_phase": "B+C",
+  "scan_phase_description": "模块优先扫描 + Vehicle/热力图深度补捞",
+  "root_modules": [
+    {
+      "path": "app",
+      "type": "python_package",
+      "language": "Python",
+      "entry_point": "app/main.py",
+      "has_claude_md": true,
+      "claude_md_coverage": "full",
+      "description": "FastAPI 后台核心",
+      "sub_modules": [
+        {
+          "path": "app/api/routes",
+          "has_claude_md": true,
+          "description": "路由层：wecom、wecom_audit、admin、heatmap 四大路由组"
+        },
+        {
+          "path": "app/services",
+          "has_claude_md": true,
+          "description": "业务逻辑服务层：消息处理、分类、匹配、地理编码、自动回复等 22 个服务文件"
+        },
+        {
+          "path": "app/models",
+          "has_claude_md": true,
+          "description": "SQLAlchemy ORM 数据模型：15 个模型，含 Vehicle 多对多匹配拆分"
+        },
+        {
+          "path": "app/core",
+          "has_claude_md": true,
+          "description": "配置管理、BasicAuth 中间件、Redis 客户端"
+        },
+        {
+          "path": "app/jobs",
+          "description": "Celery 定时任务：消息同步、10秒聚合、缺字段扫描"
+        },
+        {
+          "path": "app/schemas",
+          "description": "Pydantic 请求/响应模式：customer、cargo、driver、business_session、follow_up、match、message、common"
+        },
+        {
+          "path": "app/db",
+          "description": "数据库连接、ORM 初始化、轻量 Schema 迁移"
+        }
+      ],
+      "key_files": [
+        "app/main.py",
+        "app/api/router.py",
+        "app/api/routes/wecom.py",
+        "app/api/routes/wecom_audit.py",
+        "app/api/routes/admin.py",
+        "app/api/routes/admin_models.py",
+        "app/api/routes/heatmap.py",
+        "app/services/message_ingest.py",
+        "app/services/message_classifier.py",
+        "app/services/matching_service.py",
+        "app/services/business_session_service.py",
+        "app/services/auto_reply_service.py",
+        "app/services/geo_service.py",
+        "app/services/local_message_filter.py",
+        "app/services/wecom_kf_sync.py",
+        "app/services/wecom_audit_sync.py",
+        "app/services/contextual_understanding.py",
+        "app/models/__init__.py",
+        "app/models/customer.py",
+        "app/models/cargo.py",
+        "app/models/driver.py",
+        "app/models/vehicle.py",
+        "app/models/message.py",
+        "app/models/match_record.py",
+        "app/models/business_session.py",
+        "app/models/follow_up.py",
+        "app/jobs/celery_app.py",
+        "app/jobs/tasks.py",
+        "app/core/config.py",
+        "app/core/admin_auth.py",
+        "app/db/session.py",
+        "app/cli.py"
+      ],
+      "has_tests": false,
+      "has_config": true,
+      "config_files": [
+        "pyproject.toml",
+        ".env.example",
+        "Dockerfile",
+        "docker-compose.yml"
+      ]
+    },
+    {
+      "path": "admin-vue",
+      "type": "vue_app",
+      "language": "Vue 3 + TypeScript",
+      "entry_point": "admin-vue/src/main.ts",
+      "has_claude_md": true,
+      "claude_md_coverage": "full",
+      "description": "后台管理前端：13 个页面 + Leaflet 地图",
+      "sub_modules": [
+        {
+          "path": "admin-vue/src/views",
+          "description": "13 个管理页面：首页、客户、消息、会话、货源、司机、匹配、跟进、地图、热力图、系统、词库、迁移首页"
+        },
+        {
+          "path": "admin-vue/src/api",
+          "description": "6 个 HTTP API 模块：http、business、dispatch、system、workflow、heatmap、dictionaries"
+        },
+        {
+          "path": "admin-vue/src/stores",
+          "description": "5 个 Pinia Store：business、dispatch、system、workflow、dictionaries"
+        },
+        {
+          "path": "admin-vue/src/router",
+          "description": "Vue Router 12 条路由配置"
+        }
+      ],
+      "key_files": [
+        "admin-vue/src/main.ts",
+        "admin-vue/src/App.vue",
+        "admin-vue/src/router/index.ts",
+        "admin-vue/src/api/http.ts",
+        "admin-vue/src/api/business.ts",
+        "admin-vue/src/api/dispatch.ts",
+        "admin-vue/src/api/system.ts",
+        "admin-vue/src/api/workflow.ts",
+        "admin-vue/src/api/heatmap.ts",
+        "admin-vue/src/api/dictionaries.ts",
+        "admin-vue/src/stores/business.ts",
+        "admin-vue/src/stores/dispatch.ts",
+        "admin-vue/src/stores/system.ts",
+        "admin-vue/src/views/HeatmapView.vue",
+        "admin-vue/src/views/HeatmapView.ts",
+        "admin-vue/src/views/MapView.vue",
+        "admin-vue/package.json",
+        "admin-vue/vite.config.ts",
+        "admin-vue/tsconfig.json"
+      ],
+      "has_tests": false,
+      "has_config": true,
+      "config_files": [
+        "admin-vue/package.json",
+        "admin-vue/vite.config.ts",
+        "admin-vue/tsconfig.json",
+        "admin-vue/tsconfig.node.json"
+      ]
+    },
+    {
+      "path": "tests",
+      "type": "test_dir",
+      "language": "Python",
+      "has_claude_md": false,
+      "description": "测试用例：4 个文件（admin_auth、admin_app、business_flow、wecom_audit_ingest）",
+      "has_tests": true,
+      "has_config": false,
+      "key_files": [
+        "tests/test_admin_auth.py",
+        "tests/test_admin_app.py",
+        "tests/test_business_flow.py",
+        "tests/test_wecom_audit_ingest.py"
+      ]
+    },
+    {
+      "path": "migrations",
+      "type": "sql_migrations",
+      "language": "SQL",
+      "has_claude_md": false,
+      "description": "数据库迁移脚本：001 Vehicle 拆分（MySQL + SQLite 两个版本）",
+      "has_tests": false,
+      "has_config": false,
+      "key_files": [
+        "migrations/001_create_vehicle_table.sql",
+        "migrations/001_create_vehicle_table_sqlite.sql"
+      ]
+    }
+  ],
+  "coverage": {
+    "estimated_total_source_files": 110,
+    "scanned_source_files": 85,
+    "coverage_percentage": 77,
+    "claude_md_modules": [
+      "(root) CLAUDE.md",
+      "app/api/routes/CLAUDE.md",
+      "app/services/CLAUDE.md",
+      "app/models/CLAUDE.md",
+      "app/core/CLAUDE.md",
+      "admin-vue/CLAUDE.md"
+    ],
+    "skip_reasons": {
+      "node_modules": "npm 依赖（~5200 文件）",
+      ".venv": "Python 虚拟环境（~75000 文件）",
+      ".git": "Git 版本历史",
+      "__pycache__": "Python 字节码缓存",
+      "sdk": "第三方企微 SDK（Java/C）",
+      "static": "构建产物（仅记录路径）",
+      "data/*.db": "数据库文件（大文件跳过）"
+    }
+  },
+  "key_apis": [
+    {"path": "/api/wecom/callback", "method": "GET/POST", "description": "企业微信回调入口（Token 验证 + 消息解密）"},
+    {"path": "/api/wecom/kf/sync", "method": "POST", "description": "手动触发微信客服消息同步"},
+    {"path": "/api/wecom/config/status", "method": "GET", "description": "企微配置状态检查"},
+    {"path": "/api/wecom/audit/sync", "method": "POST", "description": "触发会话存档消息同步"},
+    {"path": "/api/wecom/audit/status", "method": "GET", "description": "存档同步状态"},
+    {"path": "/api/admin/customers", "method": "GET/POST", "description": "客户列表、创建"},
+    {"path": "/api/admin/cargo", "method": "GET/POST", "description": "货源列表、创建"},
+    {"path": "/api/admin/drivers", "method": "GET/POST", "description": "司机列表、创建"},
+    {"path": "/api/admin/matches", "method": "GET/POST", "description": "匹配记录列表、重新派单"},
+    {"path": "/api/admin/sessions/batch-commit", "method": "POST", "description": "批量提交业务会话"},
+    {"path": "/api/admin/followups", "method": "GET", "description": "跟进待办列表"},
+    {"path": "/api/admin/system/project-health", "method": "GET", "description": "项目体检（各模块完成度）"},
+    {"path": "/api/admin/system/runtime-health", "method": "GET", "description": "运行体检（DB、Redis、Celery、企微同步）"},
+    {"path": "/api/admin/system/map-production-config", "method": "GET", "description": "地图配置诊断"},
+    {"path": "/api/admin/heatmap/data", "method": "GET", "description": "热力图数据（GeoJSON + 列表）⭐"},
+    {"path": "/api/admin/heatmap/cargo/{id}/matches", "method": "GET", "description": "某货源的所有推荐车辆"},
+    {"path": "/api/admin/heatmap/cargo/{id}/confirm-match", "method": "POST", "description": "确认匹配"},
+
+    {"path": "/api/admin/message/parse-debug", "method": "POST", "description": "消息解析调试"},
+    {"path": "/api/admin/dictionaries", "method": "GET", "description": "词库管理"}
+  ],
+  "key_models": [
+    "Customer (客户)",
+    "Cargo (货源)",
+    "Driver (司机)",
+    "Vehicle (车辆 ⭐ 匹配实体)",
+    "Message (消息)",
+    "MatchRecord (匹配记录 ⭐ 多对多枢纽)",
+    "BusinessSession (业务会话)",
+    "FollowUp (跟进)",
+    "GeoPoint (坐标缓存)",
+    "GeoRoute (路线缓存)",
+    "OperationLog (操作日志)",
+    "AILearningCandidate (AI 学习候选)",
+    "WeComAuditState (存档状态)",
+    "WeComGroupChat (群资料)",
+    "WeComGroupMember (群成员)"
+  ],
+  "business_flows": [
+    "消息入库 → 分类提取 → 缺字段追问 → 10秒聚合 → 货/车创建/更新 → 匹配引擎 → 通知发送 → 确认闭环 → 完成结算"
+  ],
+  "tech_stack": {
+    "backend": {
+      "framework": "FastAPI 0.111.0 + Uvicorn 0.30.1",
+      "orm": "SQLAlchemy 2.0.31",
+      "task_queue": "Celery 5.4.0 + Redis 7.2",
+      "database": "MySQL 8.4 / SQLite (local)",
+      "ai": "OpenAI / DeepSeek (optional) + FastText + 朴素贝叶斯 hybrid 过滤",
+      "map": "高德 Web 服务 + JS API (optional, offline city fallback)",
+      "crypto": "cryptography 42.0.8 (企微回调加解密)",
+      "cli": "Typer 0.12.3"
+    },
+    "frontend": {
+      "framework": "Vue 3.5 + TypeScript 5.7",
+      "build_tool": "Vite 6.0",
+      "ui_library": "Element Plus 2.9",
+      "map_library": "Leaflet 1.9 (热力图)",
+      "state_management": "Pinia 2.3",
+      "router": "Vue Router 4.5"
+    },
+    "devops": {
+      "containerization": "Docker + Docker Compose (5 services)",
+      "linter": "Ruff 0.5+ (E/F/I/UP/B)",
+      "tunnel": "Cloudflare Tunnel"
+    }
+  },
+  "architectural_changes": [
+    {
+      "date": "2026-06",
+      "description": "Driver 模型拆分 → Driver + Vehicle，匹配从 Driver 改为 Vehicle 实体，实现一司机多车、多对多匹配",
+      "migration": "migrations/001_create_vehicle_table.sql",
+      "key_files_changed": [
+        "app/models/vehicle.py (新增)",
+        "app/models/driver.py (兼容性代理)",
+        "app/models/match_record.py (driver_id → vehicle_id)",
+        "app/services/matching_service.py (遍历 Vehicle 而非 Driver)",
+        "app/api/routes/heatmap.py (Vehicle 热力图)"
+      ]
+    }
+  ],
+  "next_steps": [
+    "补扫 admin.py 完整 API 列表（约 3000 行，当前只读了前 100 行）",
+    "补扫前端视图组件细节（13 个 .vue 文件的具体实现）",
+    "补扫 geo_service.py 高德 API 交互实现细节",
+    "补扫 business_session_service.py 的完整 apply_classification 分支逻辑",
+    "补扫 contextual_understanding.py 上下文复用和 AI 学习",
+    "补扫 admin-vue/src/views/HeatmapView.ts 热力图前端逻辑",
+    "补充测试覆盖率报告",
+    "检查 admin_constants.py 中的字典配置完整性"
+  ],
+  "gaps": {
+    "missing_claude_md": [
+      "app/jobs/",
+      "app/schemas/",
+      "app/db/",
+      "tests/",
+      "migrations/"
+    ],
+    "missing_tests": [
+      "消息分类器单元测试",
+      "匹配引擎单元测试",
+      "地理编码服务测试",
+      "前端组件测试"
+    ],
+    "missing_features": [
+      "图片 OCR 兜底",
+      "多轮对话和跨天上下文优化",
+      "权限和多租户支持",
+      "热力图坐标实际解析（当前占位 [0,0]）"
+    ]
+  },
+  "truncated": false,
+  "notes": "阶段 B + C 完成。完整读取了 32+ 个源文件：入口文件、路由、核心模型、关键服务、Celery 任务、前端入口和路由、迁移脚本。生成了 5 个 CLAUDE.md（根 + 4 模块）。下次建议优先补扫 admin.py、geo_service.py、business_session_service.py 和前端视图实现。"

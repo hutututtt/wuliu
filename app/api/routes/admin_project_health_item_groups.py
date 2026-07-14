@@ -1,0 +1,3 @@
+from app.api.routes.admin_project_health_business_items import _project_health_business_items
+from app.api.routes.admin_project_health_platform_items import _project_health_platform_items
+from app.api.routes.admin_project_health_wecom_items import _project_health_wecom_items
