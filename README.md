@@ -7,7 +7,7 @@
 - 企业微信客服回调验签、解密、消息同步、客户资料补全和客服消息发送。
 - 企业微信会话内容存档样例导入；配置真实 SDK 后可拉取并解密会话存档文本消息，媒体下载仍是占位实现。
 - 客户、消息、货源、司机/车源兼容字段、业务会话、匹配记录、跟进任务和操作日志管理；当前后台没有独立车辆 CRUD，车辆数据主要随司机最新车辆记录维护。
-- 物流消息解析：规则解析为主，可选 DeepSeek 或 OpenAI Chat Completions 做上下文补全；本地 Naive Bayes + FastText 主要在 AI 补全前甄别非业务消息，降低把闲聊误送 AI 的概率；解析出的城市、车型、货物和站点会按保守规则补充到本地词库，另有少量高频短句模式会沉淀到 `data/learned_patterns.json`。
+- 物流消息解析：规则解析为主，可选 DeepSeek 或 OpenAI Chat Completions 做上下文补全；本地 Naive Bayes + 可选 FastText 主要在 AI 补全前甄别非业务消息，降低把闲聊误送 AI 的概率；未安装 FastText 或缺少 `.bin` 模型时自动退回 Naive Bayes；解析出的城市、车型、货物和站点会按保守规则补充到本地词库，另有少量高频短句模式会沉淀到 `data/learned_patterns.json`。
 - 业务会话流转：收集货源/车源字段，生成缺字段追问、已收齐跟进，人工或批量提交为业务单；同一客户多票待补资料会合并为编号列表追问，后续补资料会优先回写当前会话绑定的货源或车辆，避免串到同客户另一票；若客服已人工回复，或在本轮自动追问前已明确人工追问同一批缺字段，且客户没有新消息，后续扫描会跳过本轮自动追问，避免重复打扰；自动扫描和跟进页手动发送都会在企微发送前抢占数据库发送锁，避免多 worker 或重复点击导致同一会话追问重复外发；跟进页手动发送成功后也会记录已发送历史，供后续扫描按会话标记 24 小时挡重；多票同客户时，人工追问会按完整线路、唯一线路片段、货物、车牌等会话身份只跳过对应会话，其他仍缺资料的会话继续自动追问。
 - 货车匹配：匹配记录绑定具体 `vehicle_id`，按装卸地、顺路程度、绕行成本、车型车长、载重、时间窗和客户信用等因素打分；明显车型、车长、载重不满足，以及货主和司机来自同一客户时会硬拦截并计入 `skipped`，车辆下线或推荐质量变差时会关闭旧的 `recommended`/`quoted` 推荐。报价和毛利用于司机报价后的财务同步、筛选、导出和仪表盘展示，不直接作为匹配评分项。
 - 匹配调度建议：每条匹配会生成资料完整度、地图质量、下一步动作和风险/下一步建议；资料完整度会按当前货源/车辆实时重算，不依赖旧匹配详情缓存；只有城市或只有详细地址也可计入装卸地/当前位置完整度；缺业务资料时进入 `complete_info`，并生成可复制给货主或司机的追问话术；已有通知草稿进入 `send_notice`，缺坐标、通知失败、通知条件阻塞、一侧已触达但另一侧通知阻塞、已通知待回复、时间冲突等动作会按优先级提示调度处理。
@@ -84,6 +84,14 @@ nvm use 22
 ```
 
 启动脚本会使用 `admin-vue/package-lock.json` 自动执行 `npm ci`。如果只启动后端，仍需先完成 Python 依赖安装；如果要使用消息聚合、企微同步和自动追问，还需运行 Redis、Celery worker 和 beat。
+
+FastText 是可选能力，默认安装不需要 C++ 编译环境。项目会使用仓库内的 `data/message_filter_model.json` 运行 Naive Bayes；需要训练或加载 FastText 模型时，再执行：
+
+```bash
+uv sync --no-install-project --dev --extra fasttext
+```
+
+如果明确不使用 FastText，可在 `.env` 设置 `LOCAL_FILTER_STRATEGY=naive_bayes`；不设置时默认的 `hybrid` 也会自动降级。
 
 本地开发也可以直接使用一键脚本启动/关闭后端和前端：
 
@@ -190,7 +198,7 @@ CELERY_BROKER_URL=redis://redis:6379/1
 CELERY_RESULT_BACKEND=redis://redis:6379/2
 ```
 
-注意：Compose 的 build context 是仓库根目录；当前 `Dockerfile` 的镜像层只复制 `pyproject.toml`、`README.md` 和 `app/` 后执行 `pip install .`，因此镜像层不会复现完整工作区的多顶层目录包发现错误；但仓库当前没有 `.dockerignore`，执行 `docker compose build` 时仍可能把 `.env`、`.venv`、`node_modules`、本地数据库和日志等发送给 Docker daemon，生产化前建议补上忽略规则。当前镜像也没有安装 `gcc`/`g++`/`make` 等编译工具，而 `fasttext>=0.9.3` 在锁文件中需要从 sdist 构建，镜像可能在依赖安装阶段先失败。即使依赖构建通过，镜像也没有复制 `data/`、`static/`、`migrations/`、`sdk/` 或前端构建产物。由于 `app/main.py` 启动时会挂载 `static/` 和 `static/admin-vue/assets`，单独运行这个镜像可能因静态目录缺失而启动失败。Compose 通过 `.:/app` 挂载完整工作区，可补齐运行文件；但生产镜像仍建议补齐编译依赖或改用预构建 wheel，并显式复制静态目录、数据词库/模型和可选会话存档 SDK，或调整后端静态挂载逻辑。
+注意：Compose 的 build context 是仓库根目录；当前 `Dockerfile` 的镜像层只复制 `pyproject.toml`、`README.md` 和 `app/` 后执行 `pip install .`，因此镜像层不会复现完整工作区的多顶层目录包发现错误；但仓库当前没有 `.dockerignore`，执行 `docker compose build` 时仍可能把 `.env`、`.venv`、`node_modules`、本地数据库和日志等发送给 Docker daemon，生产化前建议补上忽略规则。FastText 已改为可选依赖，只有显式安装 `fasttext` extra 时才需要 `gcc`/`g++`/`make` 等编译工具。即使依赖构建通过，镜像也没有复制 `data/`、`static/`、`migrations/`、`sdk/` 或前端构建产物。由于 `app/main.py` 启动时会挂载 `static/` 和 `static/admin-vue/assets`，单独运行这个镜像可能因静态目录缺失而启动失败。Compose 通过 `.:/app` 挂载完整工作区，可补齐运行文件；但生产镜像仍建议显式复制静态目录、数据词库/模型和可选会话存档 SDK，或调整后端静态挂载逻辑。
 
 ## 主要环境变量
 
@@ -348,7 +356,7 @@ uv run --no-sync python -m app.cli predict-filter "临汾到郑州 10吨钢卷 �
 ## 数据文件
 
 - `data/city_words.txt`、`data/truck_words.txt`、`data/goods_words.txt`、`data/site_words.txt` 是消息解析词库；城市、车型、货物和站点词会被解析链路保守追加，后台词库管理当前主要暴露城市、车型和货物三类。
-- `data/message_filter_model.json` 是仓库内的小型业务消息过滤模型；`data/message_filter_fasttext.bin` 是本地生成的大型 FastText 模型，不纳入 Git。
+- `data/message_filter_model.json` 是仓库内的小型业务消息过滤模型；`data/message_filter_fasttext.bin` 是本地生成的大型 FastText 模型，不纳入 Git。FastText 包和模型都是可选的，缺少任一项时自动使用 Naive Bayes。
 - `data/message_filter_fasttext.train.txt`、`data/simulated_message_filter_train.jsonl`、`data/message_filter_training_report.json` 和 `data/evals/*` 是本地训练/评测产物，不纳入 Git。
 - `data/real_message_filter_train.jsonl` 是后台按真实人工标注导出的训练集路径，按需生成。
 - `data/app.db` 是本地默认 SQLite 数据库；`data/logistics.db` 或其它 `data/*.db` 属于本机旧库/备用库；`data/*.bak`、`data/app.db.backup_*` 是本地备份或清理前快照，不属于部署必需文件，默认被 `.gitignore` 忽略。
@@ -376,7 +384,7 @@ npm run typecheck
 
 - 当前 `pyproject.toml` 未显式配置 setuptools 包发现；使用 uv 时建议先按上文的 `--no-install-project` 流程运行。
 - 当前 Basic Auth 中间件保护 `/admin`、`/api/admin/*` 和 `/api/wecom/*`，不直接拦截 `/admin-vue` 静态壳；公网部署时建议只暴露 `/admin` 入口，或在 Nginx/Cloudflare 等反向代理层同时保护 `/admin-vue`。
-- Compose 的 build context 是仓库根目录，但当前 `Dockerfile` 镜像层只复制 `pyproject.toml`、`README.md` 和 `app/`，不会把仓库根目录的 `data/`、`static/`、`migrations/`、`sdk/` 一起打进镜像；在这种镜像层里 `pip install .` 可进入构建元数据阶段，但 `fasttext` 可能因缺少编译工具在依赖安装阶段失败，镜像运行时也仍会缺静态前端、词库/模型、样例数据和可选 SDK 文件。`.dockerignore` 会排除 `.env`、虚拟环境、前端依赖和本地数据，避免它们进入 Docker 构建上下文。Compose 的源码挂载能补齐运行文件；单独镜像部署需要额外处理。
+- Compose 的 build context 是仓库根目录，但当前 `Dockerfile` 镜像层只复制 `pyproject.toml`、`README.md` 和 `app/`，不会把仓库根目录的 `data/`、`static/`、`migrations/`、`sdk/` 一起打进镜像；默认 `pip install .` 不安装 FastText，若显式安装 `fasttext` extra 则可能因缺少编译工具失败，镜像运行时也仍会缺静态前端、词库/模型、样例数据和可选 SDK 文件。`.dockerignore` 会排除 `.env`、虚拟环境、前端依赖和本地数据，避免它们进入 Docker 构建上下文。Compose 的源码挂载能补齐运行文件；单独镜像部署需要额外处理。
 - `static/admin-vue/` 是随仓库提交的构建产物，修改前端源码后需要在 Node 22 下重新构建并提交；若手工删除该目录，后端启动前必须先执行 `admin-vue` 下的 `npm run build`。
 - `cloudflared/config.example.yml` 是 Tunnel 配置模板；复制为本地 `cloudflared/config.yml` 后填写 tunnel id、credentials 路径和 hostname。本地配置默认被 `.gitignore` 忽略。
 - `logs/`、`celerybeat-schedule*`、`data/*.db`、`data/*.bak`、`data/ai_understanding_cache.json`、`data/latest_*_sync.json` 等都是本地运行产物或状态文件，仓库规则默认忽略；迁移部署时只按需要保留业务数据库、词库、模型和企微/AI/地图配置。
