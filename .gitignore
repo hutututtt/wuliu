@@ -58,7 +58,6 @@ data/simulated_message_filter_train.jsonl
 node_modules/
 admin-vue/node_modules/
 admin-vue/dist/
-static/admin-vue/
 
 # Tooling caches
 .vite/

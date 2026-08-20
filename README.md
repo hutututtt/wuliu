@@ -56,7 +56,7 @@ admin-vue/                Vue 管理后台源码
 data/                     本地 SQLite、词库、模型、样例、评测集和运行状态文件
 migrations/               Driver/Vehicle 拆分相关 SQL 迁移脚本
 tests/                    单元测试和业务流测试
-static/admin-vue/         前端构建产物，后端用 /admin-vue 提供访问，默认被 .gitignore 忽略
+static/admin-vue/         已提交的前端构建产物，后端用 /admin-vue 提供访问
 static/vendor/            旧版静态资源依赖，当前 Vue 后台主要使用 Element Plus
 cloudflared/              Cloudflare Tunnel 配置示例，把公网域名转发到本地 8000
 sdk/                      本地可选的企业微信会话存档 SDK 目录，默认被 .gitignore 忽略
@@ -73,6 +73,17 @@ cp .env.example .env
 ```
 
 本地开发默认使用 `sqlite:///./data/app.db`。首次启动时，如果 `APP_ENV=local`，后端会自动建表并做部分轻量 schema 补丁。
+
+全新 clone 后，安全的最短启动流程是：
+
+```bash
+cp .env.example .env
+uv sync --no-install-project --dev
+nvm use 22
+./scripts/start.sh
+```
+
+启动脚本会使用 `admin-vue/package-lock.json` 自动执行 `npm ci`。如果只启动后端，仍需先完成 Python 依赖安装；如果要使用消息聚合、企微同步和自动追问，还需运行 Redis、Celery worker 和 beat。
 
 本地开发也可以直接使用一键脚本启动/关闭后端和前端：
 
@@ -131,7 +142,7 @@ uv run --no-sync celery -A app.jobs.celery_app.celery_app beat --loglevel=info
 ```bash
 cd admin-vue
 nvm use 22
-npm install
+npm ci
 npm run dev
 ```
 
@@ -145,8 +156,7 @@ nvm use 22
 npm run build
 ```
 
-构建产物输出到 `static/admin-vue`，后端通过 `/admin-vue` 提供 SPA。
-`app/main.py` 启动时会挂载 `static/` 和 `static/admin-vue/assets`；在全新检出或单独镜像里如果这些目录不存在，后端可能在启动阶段失败。即使目录存在但没有 `static/admin-vue/index.html`，`/admin` 也无法返回 Vue 后台。
+构建产物输出到已提交的 `static/admin-vue`，后端通过 `/admin-vue` 提供 SPA。修改前端源码后需要重新执行 `npm run build` 并提交更新后的构建产物。
 
 本地只预览前端构建结果时可运行：
 
@@ -360,14 +370,14 @@ nvm use 22
 npm run typecheck
 ```
 
-测试覆盖了后台认证、后台基础页面/API、消息解析、业务会话、自动追问、匹配、通知、地理路线、导出、企微会话存档样例导入等流程。2026-07-03 重新核对源码时，`unittest discover` 当前发现 369 个用例。当前测试会出现 Starlette TestClient/httpx、FastAPI `on_event`、SQLAlchemy `datetime.utcnow()` 相关 deprecation warning；是否通过以本地执行上述命令为准。
+测试覆盖了后台认证、后台基础页面/API、消息解析、业务会话、自动追问、匹配、通知、地理路线、导出、企微会话存档样例导入等流程。当前 `unittest discover` 有 434 个用例。当前测试会出现 Starlette TestClient/httpx、FastAPI `on_event`、SQLAlchemy `datetime.utcnow()` 相关 deprecation warning；是否通过以本地执行上述命令为准。
 
 ## 当前注意事项
 
 - 当前 `pyproject.toml` 未显式配置 setuptools 包发现；使用 uv 时建议先按上文的 `--no-install-project` 流程运行。
 - 当前 Basic Auth 中间件保护 `/admin`、`/api/admin/*` 和 `/api/wecom/*`，不直接拦截 `/admin-vue` 静态壳；公网部署时建议只暴露 `/admin` 入口，或在 Nginx/Cloudflare 等反向代理层同时保护 `/admin-vue`。
 - Compose 的 build context 是仓库根目录，但当前 `Dockerfile` 镜像层只复制 `pyproject.toml`、`README.md` 和 `app/`，不会把仓库根目录的 `data/`、`static/`、`migrations/`、`sdk/` 一起打进镜像；在这种镜像层里 `pip install .` 可进入构建元数据阶段，但 `fasttext` 可能因缺少编译工具在依赖安装阶段失败，镜像运行时也仍会缺静态前端、词库/模型、样例数据和可选 SDK 文件。`.dockerignore` 会排除 `.env`、虚拟环境、前端依赖和本地数据，避免它们进入 Docker 构建上下文。Compose 的源码挂载能补齐运行文件；单独镜像部署需要额外处理。
-- `static/admin-vue/` 属于构建产物，仓库规则默认忽略；部署前需要执行 `admin-vue` 下的 `npm run build`，或用 Compose 的源码挂载提供现有构建产物。全新环境还要确保 `static/` 和 `static/admin-vue/assets` 目录存在，否则后端静态挂载可能直接失败。
+- `static/admin-vue/` 是随仓库提交的构建产物，修改前端源码后需要在 Node 22 下重新构建并提交；若手工删除该目录，后端启动前必须先执行 `admin-vue` 下的 `npm run build`。
 - `cloudflared/config.example.yml` 是 Tunnel 配置模板；复制为本地 `cloudflared/config.yml` 后填写 tunnel id、credentials 路径和 hostname。本地配置默认被 `.gitignore` 忽略。
 - `logs/`、`celerybeat-schedule*`、`data/*.db`、`data/*.bak`、`data/ai_understanding_cache.json`、`data/latest_*_sync.json` 等都是本地运行产物或状态文件，仓库规则默认忽略；迁移部署时只按需要保留业务数据库、词库、模型和企微/AI/地图配置。
 - `sdk/` 目录属于本地可选运行依赖，`.env.example` 默认把会话存档 C SDK 指向 `/app/sdk/wecom_audit/C_sdk/libWeWorkFinanceSdk_C.so`，但仓库规则会忽略该目录。

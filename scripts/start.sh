@@ -77,6 +77,21 @@ python_cmd() {
   exit 1
 }
 
+ensure_node_runtime() {
+  if ! command -v node >/dev/null 2>&1; then
+    warn "未找到 Node.js。请安装 Node 22，并确保 node 在 PATH 中。"
+    exit 1
+  fi
+
+  local node_major
+  node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
+  if [ -z "$node_major" ] || [ "$node_major" -lt 22 ]; then
+    warn "前端需要 Node.js 22+，当前版本：$(node --version 2>/dev/null || printf 'unknown')"
+    warn "请先执行：nvm use 22"
+    exit 1
+  fi
+}
+
 start_backend() {
   local existing_pid
   existing_pid="$(read_pid "$BACKEND_PID_FILE" || true)"
@@ -118,10 +133,10 @@ start_backend() {
 
 ensure_frontend_deps() {
   if [ ! -d "$FRONTEND_DIR/node_modules" ]; then
-    info "前端依赖不存在，执行 npm install"
+    info "前端依赖不存在，执行 npm ci"
     (
       cd "$FRONTEND_DIR"
-      npm install
+      npm ci
     )
   fi
 
@@ -157,6 +172,7 @@ start_frontend() {
   wait_for_url "前端" "http://$FRONTEND_HOST:$FRONTEND_PORT/admin-vue/" "$FRONTEND_LOG"
 }
 
+ensure_node_runtime
 start_backend
 start_frontend
 
